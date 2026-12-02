@@ -36,4 +36,6 @@ class SvgAssets {
 
 class PngAssets {
   const PngAssets._();
+
+  String get logo => 'assets/png/logo.png';
 }
