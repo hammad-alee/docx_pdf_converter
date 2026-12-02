@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "com.aichsoft.docx_pdf_converter"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
