@@ -4,6 +4,7 @@ part of 'document_channel.dart';
 class DocumentChannelImpl implements DocumentChannel {
   static const _channel = MethodChannel('com.aichsoft.docx_pdf_converter/document');
   static const _conversionChannel = EventChannel('com.aichsoft.docx_pdf_converter/conversion');
+  static const _pdfPagesChannel = MethodChannel('com.aichsoft.docx_pdf_converter/pdf_pages');
 
   @override
   Future<DocumentContent> readDocument(String path) async {
@@ -22,6 +23,16 @@ class DocumentChannelImpl implements DocumentChannel {
       .receiveBroadcastStream({'sourcePath': sourcePath, 'pdfPath': pdfPath})
       .map((event) => _updateFrom(event as Map, pdfPath))
       .handleError((Object e) => throw ConversionException(_messageFor((e as PlatformException).code) ?? 'Could not convert this document. Please try again.'), test: (e) => e is PlatformException);
+
+  @override
+  Future<Uint8List> renderPdfPage(PdfPageRequest request) async {
+    try {
+      final image = await _pdfPagesChannel.invokeMethod<Uint8List>('renderPage', {'path': request.pdf.path, 'index': request.index, 'width': request.width});
+      return image!;
+    } on PlatformException {
+      throw const PdfPageException('Could not show this page. Please convert the document again.');
+    }
+  }
 
   ConversionUpdate _updateFrom(Map<Object?, Object?> event, String pdfPath) => switch (event['pageCount']) {
     final int pageCount => ConversionCompleted(PdfFile(path: pdfPath, pageCount: pageCount)),

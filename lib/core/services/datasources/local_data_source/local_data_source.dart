@@ -34,7 +34,7 @@ abstract class LocalDataSource {
   /// Throws a PdfSaveException if the PDF can't be saved.
   Future<bool> savePdf(PdfFile pdf);
 
-  /// Returns a page of a PDF as a PNG image.
+  /// Returns a page of a PDF as a JPEG image.
   /// Throws a PdfPageException if the page can't be read.
   Future<Uint8List> renderPdfPage(PdfPageRequest request);
 }
