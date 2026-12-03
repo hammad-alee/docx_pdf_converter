@@ -22,14 +22,13 @@ class PreviewProvider extends ChangeNotifier {
     } on DocumentReadException catch (e) {
       _setState(PreviewFailed(e.message));
     } catch (_) {
-      // An unexpected error is a bug: report it, but don't leave the screen loading.
       _setState(const PreviewFailed('Something went wrong. Please try again.'));
       rethrow;
     }
   }
 
   void _setState(PreviewState state) {
-    // The user can go back while the document is still loading.
+    /// The user can go back while the document is still loading.
     if (_disposed) return;
     _state = state;
     notifyListeners();

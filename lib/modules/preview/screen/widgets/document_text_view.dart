@@ -1,4 +1,4 @@
-part of 'index.dart';
+part of '../index.dart';
 
 /// Shows the text of a document, and which page the user has scrolled to.
 class DocumentTextView extends StatefulWidget {

@@ -28,11 +28,11 @@ class DocumentChannelHandler private constructor(private val parser: DocxParser)
         "pageCount" to pageCount,
         "paragraphs" to paragraphs.map { paragraph ->
             mapOf(
-                "runs" to paragraph.runs.map {
+                "runs" to paragraph.textRuns().map {
                     mapOf(
                         "text" to it.text,
-                        "bold" to it.bold,
-                        "italic" to it.italic
+                        "bold" to it.format.bold,
+                        "italic" to it.format.italic
                     )
                 },
                 "headingLevel" to paragraph.headingLevel,
@@ -40,6 +40,10 @@ class DocumentChannelHandler private constructor(private val parser: DocxParser)
             )
         },
     )
+
+    /** The text preview shows the label of a list item as normal text, and no pictures. */
+    private fun DocxParagraph.textRuns(): List<DocxRun> =
+        listOfNotNull(label?.let { DocxRun("${it.text} ", it.format) }) + runs.filter { it.image == null }
 
     companion object {
         private const val CHANNEL_NAME = "com.aichsoft.docx_pdf_converter/document"

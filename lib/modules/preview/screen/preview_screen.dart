@@ -16,9 +16,7 @@ class PreviewScreen extends StatelessWidget {
         title: Text(navigationData.pickedDocument.name),
         titleTextStyle: textTheme.bodyMedium?.copyWith(fontSize: 14),
       ),
-      bottomNavigationBar: SafeArea(
-        child: MyButton(horizontalMargin: 20, title: 'Convert to PDF', disableButton: state is! PreviewReady, onTap: () {}),
-      ),
+      bottomNavigationBar: ConversionBar(document: navigationData.pickedDocument),
       child: switch (state) {
         PreviewLoading() => CircularProgressIndicator(color: R.palette.primary),
         PreviewReady(:final content) when !content.hasText => _message(
