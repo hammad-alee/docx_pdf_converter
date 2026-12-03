@@ -8,4 +8,7 @@ class RepositoryImpl implements Repository {
 
   @override
   Future<PickedDocument?> pickDocument() => localDataSource.pickDocument();
+
+  @override
+  Future<DocumentContent> readDocument(String path) => localDataSource.readDocument(path);
 }
