@@ -12,17 +12,16 @@ class PreviewScreen extends StatelessWidget {
 
     return Background(
       appBar: AppBar(
+        backgroundColor: R.palette.white,
+        surfaceTintColor: R.palette.white,
         leading: BackButton(color: R.palette.primary),
         title: Text(navigationData.pickedDocument.name),
         titleTextStyle: textTheme.bodyMedium?.copyWith(fontSize: 14),
       ),
       bottomNavigationBar: ConversionBar(document: navigationData.pickedDocument),
       child: switch (state) {
-        PreviewLoading() => CircularProgressIndicator(color: R.palette.primary),
-        PreviewReady(:final content) when !content.hasText => _message(
-          'This document has no text to preview.',
-          textTheme.bodyLarge,
-        ),
+        PreviewLoading() => Center(child: CircularProgressIndicator(color: R.palette.primary)),
+        PreviewReady(:final content) when !content.hasText => _message('This document has no text to preview.', textTheme.bodyLarge),
         PreviewReady(:final content) => DocumentTextView(content: content),
         PreviewFailed(:final message) => _message(message, textTheme.bodyLarge?.copyWith(color: R.palette.red)),
       },

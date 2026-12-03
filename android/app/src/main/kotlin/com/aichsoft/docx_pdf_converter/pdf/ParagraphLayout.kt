@@ -18,7 +18,11 @@ import com.aichsoft.docx_pdf_converter.document.ParagraphFormat
 import com.aichsoft.docx_pdf_converter.document.TextFormat
 
 /** Breaks paragraphs into lines. Pictures are made to fit a page with [pageHeight] twips of room. */
-internal class ParagraphLayout(private val pageHeight: Int, private val imageLoader: ImageLoader) {
+internal class ParagraphLayout(
+    private val pageHeight: Int,
+    private val imageLoader: ImageLoader,
+    private val fonts: FontLibrary,
+) {
     private val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         // Draws "ffi" as three letters instead of one joined symbol, so searching the PDF for "office" works.
         fontFeatureSettings = "'liga' 0"
@@ -48,10 +52,10 @@ internal class ParagraphLayout(private val pageHeight: Int, private val imageLoa
     private fun createText(paragraph: DocxParagraph, width: Int): CharSequence {
         val text = SpannableStringBuilder()
         // Android ignores formatting on empty text, so an empty paragraph gets a space to carry its height.
-        val runs = paragraph.runs.ifEmpty { listOf(DocxRun(" ", TextFormat(size = paragraph.emptyLineSize))) }
+        val runs = paragraph.runs.ifEmpty { listOf(DocxRun(" ", paragraph.emptyLineFormat)) }
         runs.forEach { run ->
             if (run.image == null) {
-                text.append(run.text, TextFormatSpan(run.format), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                text.append(run.text, formatSpan(run.format), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             } else {
                 text.append(IMAGE_CHARACTER, createImageSpan(run.image, width - paragraph.format.indentLeft), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             }
@@ -62,6 +66,8 @@ internal class ParagraphLayout(private val pageHeight: Int, private val imageLoa
         if ('\t' in text) addTabStops(text, width)
         return text
     }
+
+    private fun formatSpan(format: TextFormat) = TextFormatSpan(format, fonts.typefaceFor(format))
 
     private fun createImageSpan(image: DocxImage, availableWidth: Int): ImageSpan {
         val maxWidth = availableWidth.coerceAtLeast(MIN_WIDTH).toFloat()
@@ -77,11 +83,11 @@ internal class ParagraphLayout(private val pageHeight: Int, private val imageLoa
         // The label of a centered item has to move along with its text, so it can't be in the margin.
         val isCentered = format.alignment == Alignment.CENTER || format.alignment == Alignment.END
         val marginLabel = label?.takeUnless { isCentered }
-            ?.let { ListLabelSpan(it, firstLine, left, TAB_WIDTH) }
+            ?.let { ListLabelSpan(it, formatSpan(it.format), firstLine, left, TAB_WIDTH) }
             ?.takeIf { it.firstLineStart <= maxIndent }
         if (label != null && marginLabel == null) {
             text.insert(0, "${label.text} ")
-            text.setSpan(TextFormatSpan(label.format), 0, label.text.length + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            text.setSpan(formatSpan(label.format), 0, label.text.length + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
         if (left == 0 && firstLine == 0 && marginLabel == null) return
 

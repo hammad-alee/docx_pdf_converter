@@ -1,5 +1,6 @@
 package com.aichsoft.docx_pdf_converter.pdf
 
+import android.content.res.AssetManager
 import android.graphics.pdf.PdfDocument
 import android.text.Layout
 import com.aichsoft.docx_pdf_converter.document.DocxDocument
@@ -7,7 +8,9 @@ import com.aichsoft.docx_pdf_converter.document.DocxParagraph
 import com.aichsoft.docx_pdf_converter.document.DocxTable
 import java.io.File
 
-class PdfGenerator {
+class PdfGenerator(assets: AssetManager) {
+    private val fonts = FontLibrary(assets)
+
     /**
      * Writes [document], which was read from [source], to [output] and returns the number of pages.
      * [onProgress] receives a percentage.
@@ -39,7 +42,7 @@ class PdfGenerator {
         onProgress: (Int) -> Unit,
     ) {
         val width = document.pageSetup.contentWidth
-        val paragraphLayout = ParagraphLayout(document.pageSetup.contentHeight, imageLoader)
+        val paragraphLayout = ParagraphLayout(document.pageSetup.contentHeight, imageLoader, fonts)
         // Each row counts as a step, because a table can be as long as the whole document.
         val stepCount = document.blocks.sumOf { if (it is DocxTable) it.rows.size else 1 }
         var stepsDone = 0

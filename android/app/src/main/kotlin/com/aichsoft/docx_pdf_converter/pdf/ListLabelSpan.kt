@@ -17,11 +17,12 @@ import com.aichsoft.docx_pdf_converter.document.ListLabel
  */
 internal class ListLabelSpan(
     private val label: ListLabel,
+    format: TextFormatSpan,
     position: Int,
     private val indent: Int,
     tabWidth: Int,
 ) : LeadingMarginSpan {
-    private val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).also(TextFormatSpan(label.format)::updateDrawState)
+    private val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).also(format::updateDrawState)
     private val labelWidth = paint.measureText(label.text)
 
     private val labelStart = when (label.alignment) {
