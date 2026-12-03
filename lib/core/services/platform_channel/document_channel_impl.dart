@@ -9,8 +9,8 @@ class DocumentChannelImpl implements DocumentChannel {
   @override
   Future<DocumentContent> readDocument(String path) async {
     try {
-      final content = await _channel.invokeMapMethod<String, Object?>('readDocument', {'path': path});
-      return DocumentContent(pageCount: content!['pageCount'] as int?, paragraphs: [for (final paragraph in content['paragraphs']! as List) _paragraphFrom(paragraph as Map)]);
+      final token = RootIsolateToken.instance!;
+      return await Isolate.run(() => _readInBackground(path, token));
     } on PlatformException catch (e) {
       throw DocumentReadException(_messageFor(e.code) ?? 'Could not read this document. Please try again.');
     } on MissingPluginException {
@@ -34,12 +34,20 @@ class DocumentChannelImpl implements DocumentChannel {
     }
   }
 
+  /// Static, because an isolate can't be given this object.
+  static Future<DocumentContent> _readInBackground(String path, RootIsolateToken token) async {
+    // Lets this isolate use platform channels.
+    BackgroundIsolateBinaryMessenger.ensureInitialized(token);
+    final content = await _channel.invokeMapMethod<String, Object?>('readDocument', {'path': path});
+    return DocumentContent(pageCount: content!['pageCount'] as int?, paragraphs: [for (final paragraph in content['paragraphs']! as List) _paragraphFrom(paragraph as Map)]);
+  }
+
   ConversionUpdate _updateFrom(Map<Object?, Object?> event, String pdfPath) => switch (event['pageCount']) {
     final int pageCount => ConversionCompleted(PdfFile(path: pdfPath, pageCount: pageCount, pageAspectRatio: event['pageAspectRatio']! as double)),
     _ => ConversionProgress(event['progress']! as int),
   };
 
-  DocumentParagraph _paragraphFrom(Map<Object?, Object?> map) => DocumentParagraph(
+  static DocumentParagraph _paragraphFrom(Map<Object?, Object?> map) => DocumentParagraph(
     page: map['page']! as int,
     headingLevel: map['headingLevel'] as int?,
     runs: [for (final run in (map['runs']! as List).cast<Map<Object?, Object?>>()) DocumentRun(text: run['text']! as String, bold: run['bold']! as bool, italic: run['italic']! as bool)],
