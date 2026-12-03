@@ -2,11 +2,10 @@ part of 'local_data_source.dart';
 
 @LazySingleton(as: LocalDataSource)
 class LocalDataSourceImpl implements LocalDataSource {
-  LocalImagePicker localImagePicker;
+  final LocalFilePicker localFilePicker;
 
-  LocalDataSourceImpl({
-    required this.localImagePicker,
-  });
+  LocalDataSourceImpl({required this.localFilePicker});
 
-
+  @override
+  Future<PickedDocument?> pickDocument() => localFilePicker.pickDocxFile();
 }
