@@ -39,7 +39,7 @@ class PdfViewerSheet extends StatelessWidget {
           child: ColoredBox(
             color: R.palette.skyBlue,
             child: LayoutBuilder(
-              builder: (_, constraints) => _PdfPageList(pageCount: provider.pdf.pageCount, zoom: provider.zoom, viewportWidth: constraints.maxWidth),
+              builder: (_, constraints) => _PdfPageList(pdf: provider.pdf, zoom: provider.zoom, viewportWidth: constraints.maxWidth),
             ),
           ),
         ),
@@ -53,22 +53,20 @@ class PdfViewerSheet extends StatelessWidget {
 
 /// The pages below each other. When zoomed in, they can also be scrolled sideways.
 class _PdfPageList extends StatefulWidget {
-  const _PdfPageList({required this.pageCount, required this.zoom, required this.viewportWidth});
+  const _PdfPageList({required this.pdf, required this.zoom, required this.viewportWidth});
 
-  final int pageCount;
+  final PdfFile pdf;
   final double zoom;
   final double viewportWidth;
 
   static const _pageSpacing = 12.0;
   static const _maxPageWidth = 700.0;
 
-  /// The converter always creates A4 pages.
-  static const _pageAspectRatio = 595 / 842;
 
   double get pageWidth => math.min(viewportWidth - 2 * _pageSpacing, _maxPageWidth) * zoom;
 
   /// All pages are equally high, so the position of any page is known without loading the ones before it.
-  double get itemHeight => pageWidth / _pageAspectRatio + _pageSpacing;
+  double get itemHeight => pageWidth / pdf.pageAspectRatio + _pageSpacing;
 
   double get contentWidth => math.max(viewportWidth, pageWidth + 2 * _pageSpacing);
 
@@ -105,7 +103,7 @@ class _PdfPageListState extends State<_PdfPageList> {
   int get _currentPage {
     if (!_vertical.hasClients || !_vertical.position.hasContentDimensions) return 1;
     final middle = _vertical.offset + _vertical.position.viewportDimension / 2;
-    return (middle ~/ widget.itemHeight + 1).clamp(1, widget.pageCount);
+    return (middle ~/ widget.itemHeight + 1).clamp(1, widget.pdf.pageCount);
   }
 
   @override
@@ -125,7 +123,7 @@ class _PdfPageListState extends State<_PdfPageList> {
               child: ListView.builder(
                 controller: _vertical,
                 padding: const EdgeInsets.only(top: _PdfPageList._pageSpacing),
-                itemCount: widget.pageCount,
+                itemCount: widget.pdf.pageCount,
                 itemExtent: widget.itemHeight,
                 itemBuilder: (_, index) => Center(
                   child: Container(
@@ -144,7 +142,7 @@ class _PdfPageListState extends State<_PdfPageList> {
           bottom: 12,
           child: ListenableBuilder(
             listenable: _vertical,
-            builder: (_, _) => _PageLabel(page: _currentPage, pageCount: widget.pageCount),
+            builder: (_, _) => _PageLabel(page: _currentPage, pageCount: widget.pdf.pageCount),
           ),
         ),
       ],

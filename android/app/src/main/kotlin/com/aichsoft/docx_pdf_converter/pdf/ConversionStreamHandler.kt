@@ -33,11 +33,16 @@ class ConversionStreamHandler private constructor() : EventChannel.StreamHandler
     private fun convert(source: File, output: File, events: EventChannel.EventSink) {
         try {
             val document = DocxParser().parse(source)
-            val pageCount = PdfGenerator().generate(document, output) { percent ->
+            val pageCount = PdfGenerator().generate(document, source, output) { percent ->
                 mainThread.post { events.success(mapOf("progress" to percent)) }
             }
             mainThread.post {
-                events.success(mapOf("pageCount" to pageCount))
+                events.success(
+                    mapOf(
+                        "pageCount" to pageCount,
+                        "pageAspectRatio" to document.pageSetup.width.toDouble() / document.pageSetup.height,
+                    ),
+                )
                 events.endOfStream()
             }
         } catch (_: InterruptedException) {

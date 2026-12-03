@@ -1,55 +1,114 @@
 package com.aichsoft.docx_pdf_converter.pdf
 
 import android.graphics.Paint
-import android.graphics.Typeface
+import android.os.Build
 import android.text.Layout
 import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.StaticLayout
 import android.text.TextPaint
-import android.text.style.StyleSpan
+import android.text.style.LeadingMarginSpan
+import android.text.style.TabStopSpan
+import com.aichsoft.docx_pdf_converter.document.Alignment
+import com.aichsoft.docx_pdf_converter.document.DocxImage
 import com.aichsoft.docx_pdf_converter.document.DocxParagraph
+import com.aichsoft.docx_pdf_converter.document.DocxRun
+import com.aichsoft.docx_pdf_converter.document.ListLabel
+import com.aichsoft.docx_pdf_converter.document.ParagraphFormat
+import com.aichsoft.docx_pdf_converter.document.TextFormat
 
-/** Breaks paragraphs into lines of at most [width] points. */
-internal class ParagraphLayout(private val width: Int) {
-    private val bodyPaint = textPaint(BODY_SIZE)
-    private val headingPaints = HEADING_SIZES.map(::textPaint)
+/** Breaks paragraphs into lines. Pictures are made to fit a page with [pageHeight] twips of room. */
+internal class ParagraphLayout(private val pageHeight: Int, private val imageLoader: ImageLoader) {
+    private val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+        // Draws "ffi" as three letters instead of one joined symbol, so searching the PDF for "office" works.
+        fontFeatureSettings = "'liga' 0"
+    }
 
-    fun create(paragraph: DocxParagraph): Layout {
+    /** Lays out a paragraph in an area of [availableWidth], such as a page or a table cell. */
+    fun create(paragraph: DocxParagraph, availableWidth: Int): Layout {
+        val format = paragraph.format
+        val width = (availableWidth - format.indentRight).coerceIn(minOf(MIN_WIDTH, availableWidth), availableWidth)
+        val text = createText(paragraph, width)
+        val builder = StaticLayout.Builder.obtain(text, 0, text.length, paint, width)
+            .setAlignment(
+                when (format.alignment) {
+                    Alignment.START, Alignment.JUSTIFIED -> Layout.Alignment.ALIGN_NORMAL
+                    Alignment.CENTER -> Layout.Alignment.ALIGN_CENTER
+                    Alignment.END -> Layout.Alignment.ALIGN_OPPOSITE
+                },
+            )
+            .setIncludePad(false) // No extra space above the first line and below the last one.
+        // Android 7 can't justify text, so it stays left-aligned there.
+        if (format.alignment == Alignment.JUSTIFIED && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            builder.setJustificationMode(Layout.JUSTIFICATION_MODE_INTER_WORD)
+        }
+        return builder.build()
+    }
+
+    private fun createText(paragraph: DocxParagraph, width: Int): CharSequence {
         val text = SpannableStringBuilder()
-        paragraph.runs.forEach { run ->
-            val style = when {
-                run.bold && run.italic -> Typeface.BOLD_ITALIC
-                run.bold -> Typeface.BOLD
-                run.italic -> Typeface.ITALIC
-                else -> Typeface.NORMAL
+        // Android ignores formatting on empty text, so an empty paragraph gets a space to carry its height.
+        val runs = paragraph.runs.ifEmpty { listOf(DocxRun(" ", TextFormat(size = paragraph.emptyLineSize))) }
+        runs.forEach { run ->
+            if (run.image == null) {
+                text.append(run.text, TextFormatSpan(run.format), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            } else {
+                text.append(IMAGE_CHARACTER, createImageSpan(run.image, width - paragraph.format.indentLeft), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             }
-            text.append(run.text, StyleSpan(style), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
 
-        val paint = paragraph.headingLevel?.let { headingPaints[minOf(it, headingPaints.size) - 1] } ?: bodyPaint
-        return StaticLayout.Builder.obtain(text, 0, text.length, paint, width)
-            .setLineSpacing(0f, LINE_SPACING)
-            .setIncludePad(false) // No extra space above the first line and below the last one.
-            .build()
+        addLabelAndIndents(text, paragraph.format, paragraph.label, width)
+        text.setSpan(LineSpacingSpan(paragraph.format.lineSpacing), 0, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        if ('\t' in text) addTabStops(text, width)
+        return text
     }
 
-    private fun textPaint(size: Float): TextPaint {
-        // Without these flags, letter positions are rounded to whole pixels. A PDF pixel is a full
-        // point, so the spacing between letters would look uneven.
-        val paint = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG or Paint.LINEAR_TEXT_FLAG)
-        paint.textSize = size
-        // Draws "ffi" as three letters instead of one joined symbol, so searching the PDF for "office" works.
-        paint.fontFeatureSettings = "'liga' 0"
-        return paint
+    private fun createImageSpan(image: DocxImage, availableWidth: Int): ImageSpan {
+        val maxWidth = availableWidth.coerceAtLeast(MIN_WIDTH).toFloat()
+        val scale = minOf(1f, maxWidth / image.width, pageHeight.toFloat() / image.height)
+        return ImageSpan(image, (image.width * scale).toInt(), (image.height * scale).toInt(), imageLoader)
     }
 
-    /** Sizes are in points, as in Word. */
+    private fun addLabelAndIndents(text: SpannableStringBuilder, format: ParagraphFormat, label: ListLabel?, width: Int) {
+        val maxIndent = (width - MIN_WIDTH).coerceAtLeast(0)
+        val left = format.indentLeft.coerceIn(0, maxIndent)
+        val firstLine = (left + format.firstLineIndent).coerceIn(0, maxIndent)
+
+        // The label of a centered item has to move along with its text, so it can't be in the margin.
+        val isCentered = format.alignment == Alignment.CENTER || format.alignment == Alignment.END
+        val marginLabel = label?.takeUnless { isCentered }
+            ?.let { ListLabelSpan(it, firstLine, left, TAB_WIDTH) }
+            ?.takeIf { it.firstLineStart <= maxIndent }
+        if (label != null && marginLabel == null) {
+            text.insert(0, "${label.text} ")
+            text.setSpan(TextFormatSpan(label.format), 0, label.text.length + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+        if (left == 0 && firstLine == 0 && marginLabel == null) return
+
+        // Android sees the text after a line break as a new paragraph, but it has no first line indent.
+        val firstPartEnd = text.indexOf('\n').let { if (it == -1) text.length else it + 1 }
+        val firstPartIndent = marginLabel ?: LeadingMarginSpan.Standard(firstLine, left)
+        text.setSpan(firstPartIndent, 0, firstPartEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        if (firstPartEnd < text.length) {
+            text.setSpan(LeadingMarginSpan.Standard(left), firstPartEnd, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+    }
+
+    private fun addTabStops(text: SpannableStringBuilder, width: Int) {
+        for (position in TAB_WIDTH..width step TAB_WIDTH) {
+            text.setSpan(TabStopSpan.Standard(position), 0, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+    }
+
+    /** Sizes are in twips. */
     private companion object {
-        const val BODY_SIZE = 11f
-        const val LINE_SPACING = 1.1f
+        /** Unicode's "object replacement character", which stands for something that isn't text. */
+        const val IMAGE_CHARACTER = "\uFFFC"
 
-        /** Sizes of heading 1, 2 and 3. Deeper headings use the last one. */
-        val HEADING_SIZES = listOf(16f, 13f, 12f)
+        /** Keeps text readable if the indents of a paragraph leave hardly any room. */
+        const val MIN_WIDTH = 720
+
+        /** Half an inch, the default in Word. */
+        const val TAB_WIDTH = 720
     }
 }

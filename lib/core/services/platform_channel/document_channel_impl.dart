@@ -35,7 +35,7 @@ class DocumentChannelImpl implements DocumentChannel {
   }
 
   ConversionUpdate _updateFrom(Map<Object?, Object?> event, String pdfPath) => switch (event['pageCount']) {
-    final int pageCount => ConversionCompleted(PdfFile(path: pdfPath, pageCount: pageCount)),
+    final int pageCount => ConversionCompleted(PdfFile(path: pdfPath, pageCount: pageCount, pageAspectRatio: event['pageAspectRatio']! as double)),
     _ => ConversionProgress(event['progress']! as int),
   };
 

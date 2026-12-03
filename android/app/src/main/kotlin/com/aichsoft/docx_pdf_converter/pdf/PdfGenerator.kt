@@ -4,47 +4,74 @@ import android.graphics.pdf.PdfDocument
 import android.text.Layout
 import com.aichsoft.docx_pdf_converter.document.DocxDocument
 import com.aichsoft.docx_pdf_converter.document.DocxParagraph
+import com.aichsoft.docx_pdf_converter.document.DocxTable
 import java.io.File
 
 class PdfGenerator {
-
-    fun generate(document: DocxDocument, output: File, onProgress: (Int) -> Unit): Int {
-        val pdf = PdfDocument()
-        try {
-            val pages = PdfPageWriter(pdf)
+    /**
+     * Writes [document], which was read from [source], to [output] and returns the number of pages.
+     * [onProgress] receives a percentage.
+     */
+    fun generate(document: DocxDocument, source: File, output: File, onProgress: (Int) -> Unit): Int {
+        val images = document.paragraphs.flatMap { it.runs }.mapNotNull { it.image }
+        return ImageLoader(source, images).use { imageLoader ->
+            val pdf = PdfDocument()
             try {
-                drawParagraphs(document.paragraphs, pages, onProgress)
+                val pages = PdfPageWriter(pdf, document.pageSetup)
+                try {
+                    drawBlocks(document, pages, imageLoader, onProgress)
+                } finally {
+                    pages.finish()
+                }
+                output.outputStream().buffered().use(pdf::writeTo)
+                throwIfInterrupted()
+                pages.pageCount
             } finally {
-                pages.finish()
+                pdf.close()
             }
-            output.outputStream().buffered().use(pdf::writeTo)
-            throwIfInterrupted()
-            return pages.pageCount
-        } finally {
-            pdf.close()
         }
     }
 
-    private fun drawParagraphs(paragraphs: List<DocxParagraph>, pages: PdfPageWriter, onProgress: (Int) -> Unit) {
-        val paragraphLayout = ParagraphLayout(PdfPageWriter.CONTENT_WIDTH)
-        var reportedPercent = 0
-        paragraphs.forEachIndexed { index, paragraph ->
+    private fun drawBlocks(
+        document: DocxDocument,
+        pages: PdfPageWriter,
+        imageLoader: ImageLoader,
+        onProgress: (Int) -> Unit,
+    ) {
+        val width = document.pageSetup.contentWidth
+        val paragraphLayout = ParagraphLayout(document.pageSetup.contentHeight, imageLoader)
+        // Each row counts as a step, because a table can be as long as the whole document.
+        val stepCount = document.blocks.sumOf { if (it is DocxTable) it.rows.size else 1 }
+        var stepsDone = 0
+        val onStepDone = {
             throwIfInterrupted()
-            val layout = paragraphLayout.create(paragraph)
-            // A heading shouldn't be left at the bottom of a page without its text.
-            val isStrandedHeading =
-                paragraph.headingLevel != null && !pages.hasRoomFor(layout.height + SPACE_BELOW_HEADING)
-            if (paragraph.pageBreakBefore || isStrandedHeading) pages.startNewPage()
+            val previousPercent = stepsDone * 100 / stepCount
+            stepsDone++
+            val percent = stepsDone * 100 / stepCount
+            if (percent > previousPercent) onProgress(percent)
+        }
 
-            drawLines(layout, pages)
-            pages.addSpace(PARAGRAPH_SPACING)
-
-            val percent = (index + 1) * 100 / paragraphs.size
-            if (percent > reportedPercent) {
-                reportedPercent = percent
-                onProgress(percent)
+        document.blocks.forEach { block ->
+            if (block.pageBreakBefore) pages.startNewPage()
+            when (block) {
+                is DocxParagraph -> {
+                    drawParagraph(block, paragraphLayout.create(block, width), pages)
+                    onStepDone()
+                }
+                is DocxTable -> TableWriter(block, pages, width, paragraphLayout).draw(onStepDone)
             }
         }
+    }
+
+    private fun drawParagraph(paragraph: DocxParagraph, layout: Layout, pages: PdfPageWriter) {
+        val format = paragraph.format
+        // A heading shouldn't be left at the bottom of a page without its text.
+        val neededHeight = format.spaceBefore + layout.height + format.spaceAfter + ROOM_FOR_NEXT
+        if (format.keepWithNext && !pages.hasRoomFor(neededHeight)) pages.startNewPage()
+
+        pages.addSpace(format.spaceBefore)
+        drawLines(layout, pages)
+        pages.addSpace(format.spaceAfter)
     }
 
     /** Draws a paragraph, continuing on the next page whenever the current one is full. */
@@ -69,7 +96,7 @@ class PdfGenerator {
     }
 
     private companion object {
-        const val PARAGRAPH_SPACING = 8
-        const val SPACE_BELOW_HEADING = 40
+        /** About two lines of text, in twips. */
+        const val ROOM_FOR_NEXT = 600
     }
 }
