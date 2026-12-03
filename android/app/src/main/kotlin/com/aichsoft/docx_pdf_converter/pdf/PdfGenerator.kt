@@ -7,26 +7,29 @@ import com.aichsoft.docx_pdf_converter.document.DocxParagraph
 import java.io.File
 
 class PdfGenerator {
-    /** Writes [document] to [output] as a PDF and returns its number of pages. */
-    fun generate(document: DocxDocument, output: File): Int {
+
+    fun generate(document: DocxDocument, output: File, onProgress: (Int) -> Unit): Int {
         val pdf = PdfDocument()
         try {
             val pages = PdfPageWriter(pdf)
             try {
-                drawParagraphs(document.paragraphs, pages)
+                drawParagraphs(document.paragraphs, pages, onProgress)
             } finally {
-                pages.finish() // PdfDocument can't be closed while a page is open.
+                pages.finish()
             }
             output.outputStream().buffered().use(pdf::writeTo)
+            throwIfInterrupted()
             return pages.pageCount
         } finally {
             pdf.close()
         }
     }
 
-    private fun drawParagraphs(paragraphs: List<DocxParagraph>, pages: PdfPageWriter) {
+    private fun drawParagraphs(paragraphs: List<DocxParagraph>, pages: PdfPageWriter, onProgress: (Int) -> Unit) {
         val paragraphLayout = ParagraphLayout(PdfPageWriter.CONTENT_WIDTH)
-        paragraphs.forEach { paragraph ->
+        var reportedPercent = 0
+        paragraphs.forEachIndexed { index, paragraph ->
+            throwIfInterrupted()
             val layout = paragraphLayout.create(paragraph)
             // A heading shouldn't be left at the bottom of a page without its text.
             val isStrandedHeading =
@@ -35,6 +38,12 @@ class PdfGenerator {
 
             drawLines(layout, pages)
             pages.addSpace(PARAGRAPH_SPACING)
+
+            val percent = (index + 1) * 100 / paragraphs.size
+            if (percent > reportedPercent) {
+                reportedPercent = percent
+                onProgress(percent)
+            }
         }
     }
 
@@ -53,6 +62,10 @@ class PdfGenerator {
             if (endLine < layout.lineCount) pages.startNewPage()
             firstLine = endLine
         }
+    }
+
+    private fun throwIfInterrupted() {
+        if (Thread.interrupted()) throw InterruptedException()
     }
 
     private companion object {
