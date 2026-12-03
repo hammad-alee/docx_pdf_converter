@@ -3,6 +3,7 @@ part of 'document_channel.dart';
 @LazySingleton(as: DocumentChannel)
 class DocumentChannelImpl implements DocumentChannel {
   static const _channel = MethodChannel('com.aichsoft.docx_pdf_converter/document');
+  static const _conversionChannel = EventChannel('com.aichsoft.docx_pdf_converter/conversion');
 
   @override
   Future<DocumentContent> readDocument(String path) async {
@@ -10,11 +11,22 @@ class DocumentChannelImpl implements DocumentChannel {
       final content = await _channel.invokeMapMethod<String, Object?>('readDocument', {'path': path});
       return DocumentContent(pageCount: content!['pageCount'] as int?, paragraphs: [for (final paragraph in content['paragraphs']! as List) _paragraphFrom(paragraph as Map)]);
     } on PlatformException catch (e) {
-      throw DocumentReadException(_messageFor(e.code));
+      throw DocumentReadException(_messageFor(e.code) ?? 'Could not read this document. Please try again.');
     } on MissingPluginException {
       throw const DocumentReadException('Reading documents is not supported on this device yet.');
     }
   }
+
+  @override
+  Stream<ConversionUpdate> convertToPdf({required String sourcePath, required String pdfPath}) => _conversionChannel
+      .receiveBroadcastStream({'sourcePath': sourcePath, 'pdfPath': pdfPath})
+      .map((event) => _updateFrom(event as Map, pdfPath))
+      .handleError((Object e) => throw ConversionException(_messageFor((e as PlatformException).code) ?? 'Could not convert this document. Please try again.'), test: (e) => e is PlatformException);
+
+  ConversionUpdate _updateFrom(Map<Object?, Object?> event, String pdfPath) => switch (event['pageCount']) {
+    final int pageCount => ConversionCompleted(PdfFile(path: pdfPath, pageCount: pageCount)),
+    _ => ConversionProgress(event['progress']! as int),
+  };
 
   DocumentParagraph _paragraphFrom(Map<Object?, Object?> map) => DocumentParagraph(
     page: map['page']! as int,
@@ -22,11 +34,13 @@ class DocumentChannelImpl implements DocumentChannel {
     runs: [for (final run in (map['runs']! as List).cast<Map<Object?, Object?>>()) DocumentRun(text: run['text']! as String, bold: run['bold']! as bool, italic: run['italic']! as bool)],
   );
 
-  /// The codes are defined in DocxError on the native side.
-  String _messageFor(String code) => switch (code) {
+  /// The codes are defined in DocxError and ConversionStreamHandler on the native side.
+  String? _messageFor(String code) => switch (code) {
     'file_not_found' => 'This file no longer exists. Please select it again.',
     'invalid_document' => 'This file is damaged or is not a Word document.',
     'protected_or_legacy' => 'This file is password-protected or uses the old .doc format. Save it as a .docx without a password and try again.',
-    _ => 'Could not read this document. Please try again.',
+    'write_failed' => 'Could not save the PDF. Check that your device has enough free space.',
+    'out_of_memory' => 'This document is too large for your device to convert.',
+    _ => null,
   };
 }

@@ -10,3 +10,8 @@ class NoParams extends Equatable {
 abstract class UseCase<Input, Output> {
   Future<Output> call(Input params);
 }
+
+// abstract class for Use cases that report more than one result over time
+abstract class StreamUseCase<Input, Output> {
+  Stream<Output> call(Input params);
+}
