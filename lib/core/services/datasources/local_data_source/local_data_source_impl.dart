@@ -5,8 +5,9 @@ class LocalDataSourceImpl implements LocalDataSource {
   final LocalFilePicker localFilePicker;
   final DocumentChannel documentChannel;
   final FileSharer fileSharer;
+  final FileSaver fileSaver;
 
-  LocalDataSourceImpl({required this.localFilePicker, required this.documentChannel, required this.fileSharer});
+  LocalDataSourceImpl({required this.localFilePicker, required this.documentChannel, required this.fileSharer, required this.fileSaver});
 
   @override
   Future<PickedDocument?> pickDocument() => localFilePicker.pickDocxFile();
@@ -23,4 +24,10 @@ class LocalDataSourceImpl implements LocalDataSource {
 
   @override
   Future<void> sharePdf(PdfFile pdf) => fileSharer.sharePdf(pdf.path);
+
+  @override
+  Future<bool> savePdf(PdfFile pdf) => fileSaver.savePdf(pdf.path);
+
+  @override
+  Future<Uint8List> renderPdfPage(PdfPageRequest request) => documentChannel.renderPdfPage(request);
 }

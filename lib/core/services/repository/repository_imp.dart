@@ -17,4 +17,10 @@ class RepositoryImpl implements Repository {
 
   @override
   Future<void> sharePdf(PdfFile pdf) => localDataSource.sharePdf(pdf);
+
+  @override
+  Future<bool> savePdf(PdfFile pdf) => localDataSource.savePdf(pdf);
+
+  @override
+  Future<Uint8List> renderPdfPage(PdfPageRequest request) => localDataSource.renderPdfPage(request);
 }

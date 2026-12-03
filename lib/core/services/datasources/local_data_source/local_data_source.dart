@@ -1,9 +1,13 @@
+import 'dart:typed_data';
+
 import 'package:docx_pdf_converter/core/models/conversion_update.dart';
 import 'package:docx_pdf_converter/core/models/document_content.dart';
 import 'package:docx_pdf_converter/core/models/pdf_file.dart';
+import 'package:docx_pdf_converter/core/models/pdf_page_request.dart';
 import 'package:docx_pdf_converter/core/models/picked_document.dart';
 import 'package:docx_pdf_converter/core/services/platform_channel/document_channel.dart';
 import 'package:docx_pdf_converter/core/utils/file_picker/file_picker.dart';
+import 'package:docx_pdf_converter/core/utils/file_saver/file_saver.dart';
 import 'package:docx_pdf_converter/core/utils/file_sharer/file_sharer.dart';
 import 'package:injectable/injectable.dart';
 import 'package:path_provider/path_provider.dart';
@@ -25,4 +29,12 @@ abstract class LocalDataSource {
 
   /// Opens the system share sheet for [pdf].
   Future<void> sharePdf(PdfFile pdf);
+
+  /// Saves a copy of [pdf] to a folder the user chooses. Returns false if the user cancels.
+  /// Throws a PdfSaveException if the PDF can't be saved.
+  Future<bool> savePdf(PdfFile pdf);
+
+  /// Returns a page of a PDF as a PNG image.
+  /// Throws a PdfPageException if the page can't be read.
+  Future<Uint8List> renderPdfPage(PdfPageRequest request);
 }
