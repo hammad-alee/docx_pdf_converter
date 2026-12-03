@@ -22,28 +22,30 @@ class PdfViewerSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final provider = context.watch<PdfViewerProvider>();
 
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(left: 20, top: 4, right: 8, bottom: 4),
-          child: Row(
-            children: [
-              Expanded(child: Text('PDF preview', style: Theme.of(context).textTheme.displayLarge)),
-              _button(icon: Icons.zoom_out, tooltip: 'Zoom out', onPressed: provider.canZoomOut ? provider.zoomOut : null),
-              _button(icon: Icons.zoom_in, tooltip: 'Zoom in', onPressed: provider.canZoomIn ? provider.zoomIn : null),
-              _button(icon: Icons.close, tooltip: 'Close', onPressed: () => sl<Navigation>().popFromRoute()),
-            ],
-          ),
-        ),
-        Expanded(
-          child: ColoredBox(
-            color: R.palette.skyBlue,
-            child: LayoutBuilder(
-              builder: (_, constraints) => _PdfPageList(pdf: provider.pdf, zoom: provider.zoom, viewportWidth: constraints.maxWidth),
+    return SafeArea(
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(left: 20, top: 4, right: 8, bottom: 4),
+            child: Row(
+              children: [
+                Expanded(child: Text('PDF preview', style: Theme.of(context).textTheme.displayLarge)),
+                _button(icon: Icons.zoom_out, tooltip: 'Zoom out', onPressed: provider.canZoomOut ? provider.zoomOut : null),
+                _button(icon: Icons.zoom_in, tooltip: 'Zoom in', onPressed: provider.canZoomIn ? provider.zoomIn : null),
+                _button(icon: Icons.close, tooltip: 'Close', onPressed: () => sl<Navigation>().popFromRoute()),
+              ],
             ),
           ),
-        ),
-      ],
+          Expanded(
+            child: ColoredBox(
+              color: R.palette.skyBlue,
+              child: LayoutBuilder(
+                builder: (_, constraints) => _PdfPageList(pdf: provider.pdf, zoom: provider.zoom, viewportWidth: constraints.maxWidth),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
