@@ -5,4 +5,7 @@ class RepositoryImpl implements Repository {
   final LocalDataSource localDataSource;
 
   RepositoryImpl({required this.localDataSource});
+
+  @override
+  Future<PickedDocument?> pickDocument() => localDataSource.pickDocument();
 }

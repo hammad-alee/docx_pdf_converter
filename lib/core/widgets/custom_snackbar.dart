@@ -6,10 +6,18 @@ class MySnackBar {
 
   MySnackBar(this.context);
 
-  void showError(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
+  void showError(String message) => _show(message, bgColor: R.palette.red);
+
+  void showMessage(String message) => _show(message, duration: const Duration(seconds: 2), bgColor: R.palette.success);
+
+  void _show(String message, {Duration duration = const Duration(seconds: 4, ), Color? bgColor}) {
+    final messenger = ScaffoldMessenger.of(context);
+    // Replace the current snackbar instead of queueing behind it.
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
       SnackBar(
-        backgroundColor: R.palette.primary.withValues(alpha: .8),
+        duration: duration,
+        backgroundColor: bgColor??R.palette.primary.withValues(alpha: .8),
         content: Text(
           message,
           textAlign: TextAlign.center,
