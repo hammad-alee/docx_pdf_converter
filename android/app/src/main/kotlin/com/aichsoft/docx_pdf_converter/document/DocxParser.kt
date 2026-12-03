@@ -99,6 +99,12 @@ class DocxParser {
         val paragraphs = mutableListOf<DocxParagraph>()
         // A stack, because a text box puts paragraphs inside another paragraph.
         val openParagraphs = ArrayDeque<ParagraphBuilder>()
+        var pageBreakPending = false
+
+        fun addParagraph(builder: ParagraphBuilder) {
+            paragraphs += builder.build(pageBreakPending)
+            pageBreakPending = false
+        }
 
         while (parser.next() != XmlPullParser.END_DOCUMENT) {
             val current = openParagraphs.lastOrNull()
@@ -106,13 +112,22 @@ class DocxParser {
                 XmlPullParser.START_TAG -> when (parser.name) {
                     "p" -> openParagraphs.addLast(ParagraphBuilder(styles, pages))
                     "pStyle" -> current?.styleId = parser.attribute("val")
+                    "pageBreakBefore" -> current?.pageBreakBefore = parser.isOn()
                     "r" -> current?.startRun()
                     "rStyle" -> current?.runStyleId = parser.attribute("val")
                     "b" -> current?.bold = parser.isOn()
                     "i" -> current?.italic = parser.isOn()
                     "t" -> current?.append(parser.nextText())
                     "tab" -> current?.append("\t")
-                    "br", "cr" -> if (parser.attribute("type") in LINE_BREAK_TYPES) current?.append("\n")
+                    "br", "cr" -> when (parser.attribute("type")) {
+                        null, "textWrapping" -> current?.append("\n")
+                        "page" -> if (current != null) {
+                            // The text after the break becomes a paragraph of its own.
+                            if (current.hasText) addParagraph(current)
+                            current.continueAfterPageBreak()
+                            pageBreakPending = true
+                        }
+                    }
                     "noBreakHyphen" -> current?.append(NON_BREAKING_HYPHEN)
                     "lastRenderedPageBreak" -> pages.onPageBreak()
                     "tr" -> pages.onRowStart()
@@ -120,7 +135,11 @@ class DocxParser {
                     in SKIPPED_ELEMENTS -> parser.skipElement()
                 }
                 XmlPullParser.END_TAG -> when (parser.name) {
-                    "p" -> paragraphs += openParagraphs.removeLast().build()
+                    "p" -> {
+                        val finished = openParagraphs.removeLast()
+                        // Nothing after a page break means the break belongs to the next paragraph.
+                        if (finished.hasText || !finished.followsPageBreak) addParagraph(finished)
+                    }
                     "tr" -> pages.onRowEnd()
                 }
             }
@@ -141,6 +160,9 @@ class DocxParser {
     /** Collects one paragraph while its XML is being read. */
     private class ParagraphBuilder(private val styles: DocxStyles, private val pages: PageCounter) {
         var styleId: String? = null
+        var pageBreakBefore: Boolean? = null
+        var followsPageBreak = false
+            private set
 
         // Formatting of the current run. Null means the run doesn't set it, so its styles decide.
         var runStyleId: String? = null
@@ -149,6 +171,8 @@ class DocxParser {
 
         private val runs = mutableListOf<DocxRun>()
         private var startPage: Int? = null
+
+        val hasText: Boolean get() = runs.isNotEmpty()
 
         fun startRun() {
             runStyleId = null
@@ -173,7 +197,18 @@ class DocxParser {
             }
         }
 
-        fun build() = DocxParagraph(runs, styles.headingLevel(styleId), startPage ?: pages.page)
+        fun continueAfterPageBreak() {
+            followsPageBreak = true
+            runs.clear()
+            startPage = null
+        }
+
+        fun build(followsPendingBreak: Boolean) = DocxParagraph(
+            runs = runs.toList(),
+            headingLevel = styles.headingLevel(styleId),
+            page = startPage ?: pages.page,
+            pageBreakBefore = followsPendingBreak || (pageBreakBefore ?: styles.hasPageBreakBefore(styleId)),
+        )
     }
 
     private companion object {
@@ -183,9 +218,6 @@ class DocxParser {
         val OLE_SIGNATURE = intArrayOf(0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1)
             .map(Int::toByte)
             .toByteArray()
-
-        /** Other types start a new page or column. Pages are counted from lastRenderedPageBreak instead. */
-        val LINE_BREAK_TYPES = setOf(null, "textWrapping")
 
         val SKIPPED_ELEMENTS = setOf(
             "tabs", // Tab stop positions, not typed tabs.

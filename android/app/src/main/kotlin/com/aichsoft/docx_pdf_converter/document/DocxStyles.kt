@@ -11,6 +11,8 @@ class DocxStyles private constructor(private val styles: Map<String, Style>) {
 
     fun isItalic(styleId: String?): Boolean = findProperty(styleId) { it.italic } ?: false
 
+    fun hasPageBreakBefore(styleId: String?): Boolean = findProperty(styleId) { it.pageBreakBefore } ?: false
+
     /** A style inherits every property it doesn't set from the style it is based on. */
     private fun <T : Any> findProperty(styleId: String?, property: (Style) -> T?): T? =
         generateSequence(styles[styleId]) { styles[it.basedOn] }
@@ -22,6 +24,7 @@ class DocxStyles private constructor(private val styles: Map<String, Style>) {
         var headingLevel: Int? = null
         var bold: Boolean? = null
         var italic: Boolean? = null
+        var pageBreakBefore: Boolean? = null
     }
 
     companion object {
@@ -43,6 +46,7 @@ class DocxStyles private constructor(private val styles: Map<String, Style>) {
                     "basedOn" -> current?.basedOn = parser.attribute("val")
                     "b" -> current?.bold = parser.isOn()
                     "i" -> current?.italic = parser.isOn()
+                    "pageBreakBefore" -> current?.pageBreakBefore = parser.isOn()
                     "tblStylePr" -> parser.skipElement() // Formatting for parts of a table, such as its first row.
                 }
             }

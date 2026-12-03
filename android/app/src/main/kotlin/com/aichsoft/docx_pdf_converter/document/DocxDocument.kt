@@ -5,9 +5,15 @@ data class DocxDocument(val paragraphs: List<DocxParagraph>, val pageCount: Int?
 
 /**
  * One paragraph. [headingLevel] is 1 to 9 for headings and null for normal text.
- * [page] is the page the paragraph starts on.
+ * [page] is the page the paragraph starts on in Word. [pageBreakBefore] is true if the author
+ * chose to start a new page there, rather than the previous page being full.
  */
-data class DocxParagraph(val runs: List<DocxRun>, val headingLevel: Int? = null, val page: Int = 1) {
+data class DocxParagraph(
+    val runs: List<DocxRun>,
+    val headingLevel: Int? = null,
+    val page: Int = 1,
+    val pageBreakBefore: Boolean = false,
+) {
     val text: String get() = runs.joinToString("") { it.text }
 }
 
