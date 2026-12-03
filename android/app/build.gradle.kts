@@ -47,3 +47,9 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    testImplementation("junit:junit:4.13.2")
+    // Android's own XML parser is not available in local unit tests. This is the library it is based on.
+    testImplementation("net.sf.kxml:kxml2:2.3.0")
+}
