@@ -8,6 +8,7 @@ class MyButton extends StatelessWidget {
   final bool disableButton;
   final bool loading;
   final double horizontalMargin;
+  final double bottomMargin;
   final Color? bgColor;
   final Color? titleColor;
   final Color? borderColor;
@@ -37,6 +38,7 @@ class MyButton extends StatelessWidget {
     this.borderRadius,
     this.titleSize,
     this.horizontalMargin = 0,
+    this.bottomMargin = 10,
     this.progressBarColor,
   });
 
@@ -45,7 +47,7 @@ class MyButton extends StatelessWidget {
     return InkWell(
       onTap: disableButton || loading ? null : onTap,
       child: Container(
-        margin: EdgeInsets.only(bottom: 10, left: horizontalMargin, right: horizontalMargin),
+        margin: EdgeInsets.only(bottom: bottomMargin, left: horizontalMargin, right: horizontalMargin),
         height: height ?? 48,
         width: width ?? double.infinity,
         decoration: BoxDecoration(

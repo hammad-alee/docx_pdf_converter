@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+
+import 'package:docx_pdf_converter/core/utils/resource/r.dart';
+import 'package:material_ui/material_ui.dart';
 
 class BackArrow extends StatelessWidget {
   final VoidCallback action;
@@ -14,7 +16,7 @@ class BackArrow extends StatelessWidget {
         height: 60,
         width: 50,
         alignment: Alignment.centerLeft,
-        child: Icon(Icons.arrow_back, size: 20, color: iconColor),
+        child: Icon(Icons.arrow_back, size: 20, color: iconColor?? R.palette.primary),
       ),
     );
   }
