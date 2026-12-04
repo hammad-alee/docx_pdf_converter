@@ -9,5 +9,9 @@ abstract class FileSharer {
 @LazySingleton(as: FileSharer)
 class FileSharerImpl implements FileSharer {
   @override
-  Future<void> sharePdf(String path) => SharePlus.instance.share(ShareParams(files: [XFile(path, mimeType: 'application/pdf')]));
+  Future<void> sharePdf(String path) {
+    final file = XFile(path, mimeType: 'application/pdf');
+    // Without a title, the share sheet of iOS doesn't show which file is shared.
+    return SharePlus.instance.share(ShareParams(files: [file], title: file.name));
+  }
 }

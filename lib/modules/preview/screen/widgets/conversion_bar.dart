@@ -14,7 +14,10 @@ class ConversionBar extends StatelessWidget {
       context: context,
       barrierDismissible: false,
       // The dialog is not below this screen in the widget tree, so it has to be given the provider.
-      builder: (_) => ChangeNotifierProvider.value(value: provider, child: ConversionDialog(document: document)),
+      builder: (_) => ChangeNotifierProvider.value(
+        value: provider,
+        child: ConversionDialog(document: document),
+      ),
     );
 
     // Closing the dialog, also with the back button, stops a conversion that is still running.
