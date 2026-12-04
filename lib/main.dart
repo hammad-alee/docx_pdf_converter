@@ -5,8 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  final mediaData = MediaQueryData.fromView(WidgetsBinding.instance.platformDispatcher.views.single);
-  R.setData(mediaData);
+  R.setData();
   configureDependencies();
   runApp(MyApp());
 }

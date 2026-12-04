@@ -9,7 +9,9 @@ class FadeTransitionPage extends CustomTransitionPage<void> {
         name: state.name,
         transitionDuration: const Duration(milliseconds: 400),
         reverseTransitionDuration: const Duration(milliseconds: 400),
-        transitionsBuilder: (context, animation, secondaryAnimation, child) =>
-            FadeTransition(opacity: animation.drive(CurveTween(curve: Curves.easeInOut)), child: child),
+        transitionsBuilder: (context, animation, secondaryAnimation, child) => FadeTransition(
+          opacity: animation.drive(CurveTween(curve: Curves.easeInOut)),
+          child: child,
+        ),
       );
 }

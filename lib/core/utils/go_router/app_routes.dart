@@ -1,6 +1,5 @@
 import 'package:docx_pdf_converter/core/utils/go_router/fade_transition_page.dart';
 import 'package:docx_pdf_converter/core/utils/go_router/routes_constant.dart';
-import 'package:docx_pdf_converter/core/utils/go_router/routes_navigation.dart';
 import 'package:docx_pdf_converter/modules/home/screen/index.dart';
 import 'package:docx_pdf_converter/modules/preview/navigation_data/preview_navigation_data.dart';
 import 'package:docx_pdf_converter/modules/preview/screen/index.dart';
@@ -31,7 +30,6 @@ class AppRouter {
         builder: (context, state) => Preview(navigationData: state.extra as PreviewNavigationData),
       ),
     ],
-    observers: [NavigationObserver()],
     errorBuilder: (context, state) => Routes.errorWidget(context, state),
   );
 

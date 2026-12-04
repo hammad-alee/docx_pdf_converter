@@ -23,10 +23,9 @@ class _MyAppState extends State<MyApp> {
       ),
     );
     SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
-    WidgetsBinding.instance.addPostFrameCallback((timeStamp) async {});
   }
 
-  // This widget is the root of your application.
+  /// This widget is the root of your application.
   @override
   Widget build(BuildContext context) {
     return MaterialApp.router(
