@@ -2,30 +2,22 @@ part of '../r.dart';
 
 /// this class is used to handle icon and graphic data
 class Assets {
-  final IconsData _icons;
   final Graphics _graphics;
 
-  Assets._() : _icons = const IconsData._(), _graphics = Graphics._();
-
-  IconsData get icons => _icons;
+  Assets._() : _graphics = Graphics._();
 
   Graphics get graphics => _graphics;
 }
 
 class IconsData {
   const IconsData._();
-
-  Icon get allTales => const Icon(Icons.add);
 }
 
 /// this class is used to save handle directory path for the svg and png
 class Graphics {
-  final SvgAssets _svgIcons;
   final PngAssets _pngIcon;
 
-  Graphics._() : _svgIcons = const SvgAssets._(), _pngIcon = const PngAssets._();
-
-  SvgAssets get svgIcons => _svgIcons;
+  Graphics._() : _pngIcon = const PngAssets._();
 
   PngAssets get pngIcons => _pngIcon;
 }

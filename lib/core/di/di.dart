@@ -1,9 +1,10 @@
 // coverage: false
 // coverage:ignore-file
 
-import 'di.config.dart';
 import 'package:get_it/get_it.dart';
 import 'package:injectable/injectable.dart';
+
+import 'di.config.dart';
 
 // Service Locator for  project
 final sl = GetIt.I;
