@@ -12,6 +12,8 @@ internal data class RunProperties(
     val color: Int? = null,
     val background: Int? = null,
     val size: Int? = null,
+    /** A font name, or one of the references in [ThemeFonts]. */
+    val font: String? = null,
 ) {
     /** Fills in everything that isn't set here from [base]. */
     fun inherit(base: RunProperties) = RunProperties(
@@ -23,6 +25,7 @@ internal data class RunProperties(
         color = color ?: base.color,
         background = background ?: base.background,
         size = size ?: base.size,
+        font = font ?: base.font,
     )
 
     companion object {
@@ -51,11 +54,18 @@ internal data class RunProperties(
                     "shd" -> properties.copy(
                         background = properties.background ?: parser.color("fill") ?: TRANSPARENT,
                     )
+                    "rFonts" -> properties.copy(font = readFont(parser))
                     "sz" -> properties.copy(size = parser.halfPoints())
                     else -> properties
                 }
             }
             return properties
+        }
+
+        /** A font from the theme wins from a font name. */
+        private fun readFont(parser: XmlPullParser): String? {
+            val themeFont = parser.attribute("asciiTheme") ?: return parser.attribute("ascii")
+            return if (themeFont.startsWith("major")) ThemeFonts.HEADING else ThemeFonts.BODY
         }
 
         private fun XmlPullParser.halfPoints(): Int? =

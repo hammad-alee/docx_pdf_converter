@@ -1,5 +1,6 @@
 package com.aichsoft.docx_pdf_converter.pdf
 
+import android.content.res.AssetManager
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
@@ -12,7 +13,9 @@ import java.io.IOException
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
 
-class ConversionStreamHandler private constructor() : EventChannel.StreamHandler {
+class ConversionStreamHandler private constructor(assets: AssetManager) : EventChannel.StreamHandler {
+    private val pdfGenerator = PdfGenerator(assets)
+
     // One thread, so a new conversion waits until a cancelled one has let go of the output file.
     private val executor = Executors.newSingleThreadExecutor()
     private val mainThread = Handler(Looper.getMainLooper())
@@ -33,7 +36,7 @@ class ConversionStreamHandler private constructor() : EventChannel.StreamHandler
     private fun convert(source: File, output: File, events: EventChannel.EventSink) {
         try {
             val document = DocxParser().parse(source)
-            val pageCount = PdfGenerator().generate(document, source, output) { percent ->
+            val pageCount = pdfGenerator.generate(document, source, output) { percent ->
                 mainThread.post { events.success(mapOf("progress" to percent)) }
             }
             mainThread.post {
@@ -70,8 +73,8 @@ class ConversionStreamHandler private constructor() : EventChannel.StreamHandler
     companion object {
         private const val CHANNEL_NAME = "com.aichsoft.docx_pdf_converter/conversion"
 
-        fun register(messenger: BinaryMessenger) {
-            EventChannel(messenger, CHANNEL_NAME).setStreamHandler(ConversionStreamHandler())
+        fun register(messenger: BinaryMessenger, assets: AssetManager) {
+            EventChannel(messenger, CHANNEL_NAME).setStreamHandler(ConversionStreamHandler(assets))
         }
     }
 }

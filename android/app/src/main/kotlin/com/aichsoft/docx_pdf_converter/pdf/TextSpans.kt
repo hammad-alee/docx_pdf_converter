@@ -10,17 +10,7 @@ import com.aichsoft.docx_pdf_converter.document.LineSpacing
 import com.aichsoft.docx_pdf_converter.document.TextFormat
 
 /** Applies all formatting of a run at once. */
-internal class TextFormatSpan(private val format: TextFormat) : MetricAffectingSpan() {
-    private val typeface = Typeface.create(
-        Typeface.DEFAULT,
-        when {
-            format.bold && format.italic -> Typeface.BOLD_ITALIC
-            format.bold -> Typeface.BOLD
-            format.italic -> Typeface.ITALIC
-            else -> Typeface.NORMAL
-        },
-    )
-
+internal class TextFormatSpan(private val format: TextFormat, private val typeface: Typeface) : MetricAffectingSpan() {
     /** The height of this text above and below the line it stands on. */
     val metrics: Paint.FontMetricsInt = TextPaint().also(::updateMeasureState).fontMetricsInt
 
@@ -54,7 +44,9 @@ internal class LineSpacingSpan(private val spacing: LineSpacing) : LineHeightSpa
         val fonts = (text as Spanned).getSpans(start, end, TextFormatSpan::class.java).map { it.metrics }
         val imageHeight = text.getSpans(start, end, ImageSpan::class.java).maxOfOrNull { it.height } ?: 0
         val descent = fonts.maxOfOrNull { it.descent } ?: 0
-        val normalHeight = descent - (fonts.minOfOrNull { it.ascent } ?: 0)
+        // The leading is extra space between lines that some fonts ask for, such as the one for Calibri.
+        val leading = fonts.maxOfOrNull { it.leading } ?: 0
+        val normalHeight = descent - (fonts.minOfOrNull { it.ascent } ?: 0) + leading
         val height = when (spacing) {
             is LineSpacing.Multiple -> (normalHeight * spacing.factor).toInt()
             is LineSpacing.Exactly -> spacing.height

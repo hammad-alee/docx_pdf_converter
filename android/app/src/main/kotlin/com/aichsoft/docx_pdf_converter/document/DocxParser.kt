@@ -43,8 +43,11 @@ class DocxParser {
         val numbering = zip.findRelatedPart(documentPart, "numbering")
             ?.let { zip.readPart(it, ListNumbering::read) }
             ?: ListNumbering.EMPTY
+        val themeFonts = zip.findRelatedPart(documentPart, "theme")
+            ?.let { zip.readPart(it, ThemeFonts::read) }
+            ?: ThemeFonts()
         val styles = zip.findRelatedPart(documentPart, "styles")
-            ?.let { part -> zip.readPart(part) { DocxStyles.read(it, numbering) } }
+            ?.let { part -> zip.readPart(part) { DocxStyles.read(it, numbering, themeFonts) } }
             ?: DocxStyles.EMPTY
         val pages = PageCounter()
         val imageParts = zip.readRelationships(documentPart)

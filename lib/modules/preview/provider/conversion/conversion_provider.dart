@@ -52,12 +52,16 @@ class ConversionProvider extends ChangeNotifier {
 
   Future<void> share(PdfFile pdf) => sharePdfUseCase.call(pdf);
 
-  Future<void> save(ConversionDone done) async {
+  /// Returns whether the PDF was saved. It isn't if the user cancels or if saving fails.
+  Future<bool> save(ConversionDone done) async {
     try {
       final isSaved = await savePdfUseCase.call(done.pdf);
-      if (isSaved) _setState(ConversionDone(pdf: done.pdf, duration: done.duration, isSaved: true));
+      // Removes the message of an earlier attempt that failed.
+      if (isSaved) _setState(ConversionDone(pdf: done.pdf, duration: done.duration));
+      return isSaved;
     } on PdfSaveException catch (e) {
       _setState(ConversionDone(pdf: done.pdf, duration: done.duration, saveError: e.message));
+      return false;
     }
   }
 

@@ -73,7 +73,7 @@ internal class ParagraphBuilder(
             // Text that continues after a page break isn't a first line.
             format = if (isContinuation) format.copy(firstLineIndent = 0) else format,
             label = if (isContinuation) null else createLabel(),
-            emptyLineSize = textFormat(properties.mark).size,
+            emptyLineFormat = textFormat(properties.mark),
         )
         isContinuation = true
         return paragraph
@@ -103,6 +103,7 @@ internal class ParagraphBuilder(
             color = resolved.color ?: BLACK,
             background = resolved.background?.takeIf { it != 0 },
             size = resolved.size ?: DEFAULT_TEXT_SIZE,
+            font = styles.fontName(resolved.font) ?: DEFAULT_FONT,
         )
     }
 }

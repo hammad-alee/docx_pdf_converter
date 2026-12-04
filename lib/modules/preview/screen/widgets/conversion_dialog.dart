@@ -6,6 +6,13 @@ class ConversionDialog extends StatelessWidget {
 
   final PickedDocument document;
 
+  Future<void> _download(BuildContext context, ConversionDone done) async {
+    final isSaved = await context.read<ConversionProvider>().save(done);
+    if (!isSaved || !context.mounted) return;
+    sl<Navigation>().popFromRoute();
+    MySnackBar(context).showMessage('PDF downloaded successfully');
+  }
+
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<ConversionProvider>();
@@ -19,7 +26,12 @@ class ConversionDialog extends StatelessWidget {
           // After cancelling, the dialog is idle for a moment while it fades out.
           ConversionIdle() => const _ProgressContent(percent: 0),
           ConversionRunning(:final percent) => _ProgressContent(percent: percent),
-          final ConversionDone done => _DoneContent(done: done, onPreview: () => PdfViewerSheet.show(context, done.pdf), onShare: () => provider.share(done.pdf), onDownload: () => provider.save(done)),
+          final ConversionDone done => _DoneContent(
+            done: done,
+            onPreview: () => PdfViewerSheet.show(context, done.pdf),
+            onShare: () => provider.share(done.pdf),
+            onDownload: () => _download(context, done),
+          ),
           ConversionFailed(:final message) => _FailedContent(message: message, onRetry: () => provider.convert(document)),
         },
       ),
@@ -73,8 +85,15 @@ class _DoneContent extends StatelessWidget {
         const SizedBox(height: 12),
         const _DialogTitle('PDF ready'),
         Text('${pageCount == 1 ? '1 page' : '$pageCount pages'} in $seconds seconds', textAlign: TextAlign.center, style: textTheme.bodyLarge),
-        if (done.isSaved) _message('Saved to your device.', textTheme.bodyLarge?.copyWith(color: R.palette.success)),
-        if (saveError != null) _message(saveError, textTheme.bodyLarge?.copyWith(color: R.palette.red)),
+        if (saveError != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              saveError,
+              textAlign: TextAlign.center,
+              style: textTheme.bodyLarge?.copyWith(color: R.palette.red),
+            ),
+          ),
         const SizedBox(height: 24),
         MyButton(title: 'Preview', onTap: onPreview),
         MyButton(title: 'Share', onTap: onShare),
@@ -83,11 +102,6 @@ class _DoneContent extends StatelessWidget {
       ],
     );
   }
-
-  Widget _message(String text, TextStyle? style) => Padding(
-    padding: const EdgeInsets.only(top: 8),
-    child: Text(text, textAlign: TextAlign.center, style: style),
-  );
 }
 
 class _FailedContent extends StatelessWidget {
@@ -131,12 +145,6 @@ class _CloseButton extends StatelessWidget {
   final String title;
 
   @override
-  Widget build(BuildContext context) => MyButton(
-    title: title,
-    bottomMargin: 0,
-    bgColor: R.palette.white,
-    titleColor: R.palette.primary,
-    borderColor: R.palette.primary,
-    onTap: () => Navigator.of(context).pop(),
-  );
+  Widget build(BuildContext context) =>
+      MyButton(title: title, bottomMargin: 0, bgColor: R.palette.white, titleColor: R.palette.primary, borderColor: R.palette.primary, onTap: () => sl<Navigation>().popFromRoute());
 }

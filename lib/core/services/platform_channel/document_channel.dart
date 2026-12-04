@@ -1,3 +1,5 @@
+import 'dart:isolate';
+
 import 'package:docx_pdf_converter/core/errors/conversion_exception.dart';
 import 'package:docx_pdf_converter/core/errors/document_read_exception.dart';
 import 'package:docx_pdf_converter/core/errors/pdf_page_exception.dart';

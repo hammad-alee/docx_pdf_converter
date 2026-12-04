@@ -8,6 +8,7 @@ internal class DocxStyles private constructor(
     private val defaultParagraphStyleId: String?,
     private val defaultTableStyleId: String?,
     private val defaults: Style,
+    private val themeFonts: ThemeFonts,
 ) {
     private val resolvedStyles = mutableMapOf<String?, Style>()
 
@@ -22,6 +23,8 @@ internal class DocxStyles private constructor(
 
     /** The formatting a character style adds to that of its paragraph. */
     fun characterStyle(styleId: String?): Style = resolve(styleId)
+
+    fun fontName(font: String?): String? = themeFonts.resolve(font)
 
     fun tableStyle(styleId: String?): Style = resolve(if (styleId in styles) styleId else defaultTableStyleId)
 
@@ -55,11 +58,11 @@ internal class DocxStyles private constructor(
     }
 
     companion object {
-        val EMPTY = DocxStyles(emptyMap(), null, null, Style())
+        val EMPTY = DocxStyles(emptyMap(), null, null, Style(), ThemeFonts())
 
         private val HEADING_NAME = Regex("heading ([1-9])", RegexOption.IGNORE_CASE)
 
-        fun read(parser: XmlPullParser, numbering: ListNumbering): DocxStyles {
+        fun read(parser: XmlPullParser, numbering: ListNumbering, themeFonts: ThemeFonts): DocxStyles {
             val styles = mutableMapOf<String, Style>()
             var defaultParagraphStyleId: String? = null
             var defaultTableStyleId: String? = null
@@ -85,7 +88,7 @@ internal class DocxStyles private constructor(
                     }
                 }
             }
-            return DocxStyles(styles, defaultParagraphStyleId, defaultTableStyleId, defaults)
+            return DocxStyles(styles, defaultParagraphStyleId, defaultTableStyleId, defaults, themeFonts)
         }
 
         private fun readStyle(parser: XmlPullParser, initial: Style): Style {

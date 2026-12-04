@@ -10,7 +10,7 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         DocumentChannelHandler.register(flutterEngine.dartExecutor.binaryMessenger)
-        ConversionStreamHandler.register(flutterEngine.dartExecutor.binaryMessenger)
+        ConversionStreamHandler.register(flutterEngine.dartExecutor.binaryMessenger, assets)
         PdfPageChannelHandler.register(flutterEngine.dartExecutor.binaryMessenger)
     }
 }

@@ -40,7 +40,7 @@ data class PageSetup(
  * One paragraph. [headingLevel] is 1 to 9 for headings and null for normal text.
  * [page] is the page the paragraph starts on in Word.
  * [label] is the number or bullet of a list item.
- * [emptyLineSize] is the text size that decides the height of a paragraph without text.
+ * [emptyLineFormat] decides the height of a paragraph without text.
  */
 data class DocxParagraph(
     val runs: List<DocxRun>,
@@ -49,7 +49,7 @@ data class DocxParagraph(
     override val pageBreakBefore: Boolean = false,
     val format: ParagraphFormat = ParagraphFormat(),
     val label: ListLabel? = null,
-    val emptyLineSize: Int = DEFAULT_TEXT_SIZE,
+    val emptyLineFormat: TextFormat = TextFormat(),
 ) : DocxBlock {
     val text: String get() = runs.joinToString("") { it.text }
 }
@@ -83,6 +83,7 @@ data class TextFormat(
     val color: Int = BLACK,
     val background: Int? = null,
     val size: Int = DEFAULT_TEXT_SIZE,
+    val font: String = DEFAULT_FONT,
 )
 
 /** [firstLineIndent] is added to [indentLeft] for the first line, and is negative for a hanging indent. */
@@ -115,3 +116,6 @@ internal const val TRANSPARENT = 0
 
 /** Word uses 10 points if a document doesn't set a text size. */
 internal const val DEFAULT_TEXT_SIZE = 200
+
+/** The font Word uses if a document doesn't set one. */
+internal const val DEFAULT_FONT = "Times New Roman"
