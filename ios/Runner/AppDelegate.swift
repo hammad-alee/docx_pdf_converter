@@ -12,5 +12,9 @@ import UIKit
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    let messenger = engineBridge.applicationRegistrar.messenger()
+    DocumentChannelHandler.register(with: messenger)
+    ConversionStreamHandler.register(with: messenger)
+    PdfPageChannelHandler.register(with: messenger)
   }
 }
